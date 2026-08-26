@@ -1,0 +1,58 @@
+# Kodi Media Center language file
+# Addon Name: Chronicle Rating
+# Addon id: script.chronicle.rating
+# Addon Provider: Michael Beck
+msgid ""
+msgstr ""
+"Project-Id-Version: XBMC Addons\n"
+"Report-Msgid-Bugs-To: alanwww1@xbmc.org\n"
+"Language-Team: English (UK)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en_gb\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgctxt "#32000"
+msgid "Chronicle Rating"
+msgstr ""
+
+msgctxt "#32001"
+msgid "Rate {0}"
+msgstr ""
+
+msgctxt "#32002"
+msgid "Skip"
+msgstr ""
+
+msgctxt "#32003"
+msgid "Chronicle Scrobbler is not connected — open its settings and connect to Chronicle first."
+msgstr ""
+
+msgctxt "#32005"
+msgid "Couldn't submit rating — see the log for details."
+msgstr ""
+
+msgctxt "#32006"
+msgid "Rate on Chronicle"
+msgstr ""
+
+msgctxt "#32007"
+msgid "Can't rate this item."
+msgstr ""
+
+msgctxt "#32008"
+msgid "Connected via Chronicle Scrobbler's saved connection — nothing to set up here beyond the toggle below."
+msgstr ""
+
+msgctxt "#32009"
+msgid "Rating"
+msgstr ""
+
+msgctxt "#32010"
+msgid "Prompt for a rating after watching"
+msgstr ""
+
+msgctxt "#32011"
+msgid "Shows a 1-10 rating prompt automatically after you finish watching a movie or episode (crossing Chronicle Scrobbler's own watched threshold). Turn this off to only ever rate manually, via the \"Rate on Chronicle\" context-menu item on a movie or episode."
+msgstr ""

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="script.chronicle.rating"
+       name="Chronicle Rating"
+       version="1.0.0"
+       provider-name="Michael Beck">
+
+  <requires>
+    <import addon="xbmc.python" version="3.0.0"/>
+    <!-- Not a hard package dependency (Kodi doesn't support "must be installed but
+         not necessarily active" for two script/service addons) — but this addon is
+         useless without it: it reuses Chronicle_Scrobbler's saved connection instead
+         of having its own, and its whole automatic-prompt flow is driven entirely by
+         signal files Chronicle_Scrobbler writes. See lib/chronicle_client.py. -->
+  </requires>
+
+  <!-- Background service: watches special://temp/chronicle_scrobbler/ for the
+       signal files Chronicle_Scrobbler's monitor.py writes when a session crosses
+       the watched threshold, and shows the rating prompt for each one. Same split
+       as Chronicle_Scraper/Chronicle_Scrobbler: a service for the automatic path,
+       a script for anything user-invoked. -->
+  <extension point="xbmc.service" library="service.py" start="login"/>
+
+  <!-- Addon-browser entry — this addon has nothing of its own to connect (see
+       lib/chronicle_client.py's own docstring), so opening it just explains that
+       and opens Settings for the one real toggle (automatic prompt on/off). -->
+  <extension point="xbmc.python.script" library="default.py"/>
+
+  <!-- Manual rating: "Rate on Chronicle" on a movie or episode's context menu in
+       the video library, for rating something outside the automatic post-playback
+       flow (or re-rating something already rated). Deliberately a separate script
+       (context.py) from default.py — see that file's own docstring for why. -->
+  <extension point="kodi.context.item" library="context.py">
+    <menu>kodi.core.main</menu>
+    <label>32006</label>
+    <visible>String.IsEqual(ListItem.DBTYPE,movie) | String.IsEqual(ListItem.DBTYPE,episode)</visible>
+  </extension>
+
+  <extension point="xbmc.addon.metadata">
+    <platform>all</platform>
+    <license>MIT</license>
+    <source>https://github.com/thegoddamnbeckster/Chronicle_Rating</source>
+    <assets>
+      <icon>icon.png</icon>
+    </assets>
+    <summary lang="en_GB">Chronicle Rating</summary>
+    <description lang="en_GB">Adds a SIMKL-style "rate what you just watched" prompt to Chronicle, since the scrobble API alone had no way to carry a rating. Automatically prompts for a 1-10 rating (or skip) right after Chronicle_Scrobbler reports a movie or episode crossed its watched threshold, and adds a "Rate on Chronicle" context-menu item on any movie or episode for rating manually, any time. Deliberately a separate add-on from Chronicle_Scrobbler -- same split SIMKL's own Kodi integration uses -- reusing whatever URL and API key Chronicle_Scrobbler already has connected rather than asking you to connect a second time. Requires Chronicle_Scrobbler installed and connected; on its own this add-on has nothing to do.</description>
+    <news>v1.0.0 - Initial release.</news>
+  </extension>
+
+</addon>

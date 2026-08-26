@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<settings>
+
+    <!-- ============================================================================ -->
+    <!-- Rating -->
+    <!-- ============================================================================ -->
+    <category label="32009">
+        <!-- No Chronicle URL/API key here on purpose — this addon reuses whatever
+             Chronicle Scrobbler already has connected. See lib/chronicle_client.py. -->
+        <setting id="prompt_after_playback" type="bool" label="32010" default="true" help="32011"/>
+    </category>
+
+</settings>
