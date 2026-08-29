@@ -74,7 +74,7 @@ msgid "Don't prompt for signals older than (minutes)"
 msgstr ""
 
 msgctxt "#32016"
-msgid "If Kodi was closed before this add-on got a chance to show the rating prompt for something you just watched, the prompt is still waiting the next time Kodi starts -- which otherwise pops up the instant you turn Kodi back on, regardless of how much time has passed. Prompts older than this are silently skipped instead of shown late. 0 disables this and always prompts, no matter how old."
+msgid "Any rating prompt still waiting from before Kodi was last restarted is always discarded on startup -- this setting is a separate, secondary safeguard for a prompt that arrives during the current session but doesn't get shown for a while (e.g. it's queued up behind an earlier rating dialog still sitting open on screen). Prompts older than this are silently skipped instead of shown late. 0 disables this and always prompts, no matter how old."
 msgstr ""
 
 msgctxt "#32017"

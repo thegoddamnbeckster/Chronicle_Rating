@@ -15,18 +15,30 @@ with no supported IPC beyond the filesystem and JSON-RPC -- the same
 constraint every other cross-addon coordination in this codebase already
 works within (see Chronicle_Scraper's activity_tracker.py/rebuild_state.py).
 
-Two safeguards against ambushing the user with a rating dialog at a moment
-they didn't expect one, confirmed live (2026-08-28): a session watched right
+Safeguards against ambushing the user with a rating dialog at a moment they
+didn't expect one, confirmed live (2026-08-28): a session watched right
 before Kodi was closed writes its signal file same as any other, but if Kodi
 was shut down before this service's next poll got to it, the file just sits
-there -- and without either of these, the very next time Kodi starts back up,
-THIS service's own first poll cycle (with no startup delay at all previously)
-fires within moments, popping a modal rating dialog the instant the user
-turns the TV back on, for something they watched an unrelated amount of time
-ago. _STARTUP_GRACE_SECONDS delays the very first poll so a normal "turn Kodi
-on and immediately do something" doesn't collide with it; _is_stale() then
-discards (not prompts for) anything old enough that a rating prompt for it
-would no longer make sense as "what did you just watch."
+there -- and without a fix, the very next time Kodi starts back up, THIS
+service's own first poll cycle fires within moments, popping a modal rating
+dialog the instant the user turns the TV back on, for something watched an
+unrelated amount of time ago (a previous fix here tried a startup delay +
+age cutoff instead; per-user correction, 2026-08-28: "no queued prompts.
+Kodi gets shut off and then turned back on, you get a fresh instance for
+ratings" -- the actual model wanted is a hard session boundary, not a fuzzy
+time window).
+
+_flush_stale_startup_signals(), called once before the poll loop starts,
+discards every signal already sitting in the directory when THIS service
+instance starts -- unconditionally, regardless of how recently it was
+written. A signal is only ever prompted for if it was written by a
+Chronicle_Scrobbler session that overlapped with this rating service's own
+current run. rating_max_age_minutes / _is_stale() still exists as a
+SEPARATE, secondary safeguard for a signal that arrives mid-session but
+doesn't get consumed for a long time (e.g. the poll loop is blocked for a
+while behind an earlier signal's own still-open modal dialog -- prompt_and_
+submit() blocks synchronously until that one is dismissed) -- unrelated to
+the restart case, which the startup flush now handles unconditionally.
 """
 
 import json
@@ -44,7 +56,6 @@ log   = Logger('service')
 
 _SIGNAL_DIR             = 'special://temp/chronicle_scrobbler/'
 _POLL_INTERVAL_SECONDS  = 5
-_STARTUP_GRACE_SECONDS  = 20
 
 # Setting id (per media type) that gates whether _consume() prompts at all --
 # keyed by the exact 'mediaType' string Chronicle_Scrobbler's MediaInfo.media_type
@@ -77,6 +88,25 @@ def _is_stale(payload: dict) -> bool:
         return False  # 0 = disabled, never treat a signal as stale
     age_ms = (time.time() * 1000) - written_at
     return age_ms > (max_age_minutes * 60 * 1000)
+
+
+def _flush_stale_startup_signals() -> None:
+    """Discards every signal file already present the moment this service
+    instance starts -- see module docstring. Deliberately does NOT read or
+    parse them (no point: they're being discarded unconditionally either
+    way), just deletes and counts, so a startup with a large backlog from a
+    long-closed Kodi session doesn't cost anything beyond a directory
+    listing + some file deletes."""
+    filenames = _pending_signal_files()
+    if not filenames:
+        return
+    for filename in filenames:
+        try:
+            xbmcvfs.delete(_SIGNAL_DIR + filename)
+        except Exception as exc:
+            log.warning('Could not delete stale startup signal {0}: {1}'.format(filename, exc))
+    log.info('service: discarded {0} rating signal(s) left over from before this '
+             'service instance started -- fresh session, no queued prompts'.format(len(filenames)))
 
 
 def _consume(filename: str) -> None:
@@ -118,12 +148,9 @@ def run() -> None:
     monitor = xbmc.Monitor()
     log.info('service: Chronicle Rating background service started')
 
-    # See module docstring: without this, a signal already waiting when Kodi
-    # starts gets consumed (and its dialog shown) on the very first poll below,
-    # within moments of startup.
-    if monitor.waitForAbort(_STARTUP_GRACE_SECONDS):
-        log.info('service: Chronicle Rating background service stopped during startup grace period')
-        return
+    # See module docstring: a fresh service instance starts with a clean slate --
+    # nothing left over from before Kodi was last shut down gets prompted for.
+    _flush_stale_startup_signals()
 
     while not monitor.abortRequested():
         try:
