@@ -27,7 +27,7 @@
 
   <!-- Manual rating: default.py now handles action=rate (media_type, dbid params),
        invoked via RunScript from the separate context.chronicle.rate addon. NOT a
-       kodi.context.item extension declared here -- confirmed live (2026-08-28) that
+       kodi.context.item extension declared here — confirmed live (2026-08-28) that
        bundling one alongside this addon's xbmc.service + xbmc.python.script
        extensions never actually shows the context-menu item, the same problem
        Chronicle_Scraper hit at v3.0.0 with its own multiple extension points. See
