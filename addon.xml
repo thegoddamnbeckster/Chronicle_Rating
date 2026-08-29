@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addon id="script.chronicle.rating"
        name="Chronicle Rating"
-       version="1.0.0"
+       version="1.1.0"
        provider-name="Michael Beck">
 
   <requires>
@@ -44,7 +44,31 @@
     </assets>
     <summary lang="en_GB">Chronicle Rating</summary>
     <description lang="en_GB">Adds a SIMKL-style "rate what you just watched" prompt to Chronicle, since the scrobble API alone had no way to carry a rating. Automatically prompts for a 1-10 rating (or skip) right after Chronicle_Scrobbler reports a movie or episode crossed its watched threshold, and adds a "Rate on Chronicle" context-menu item on any movie or episode for rating manually, any time. Deliberately a separate add-on from Chronicle_Scrobbler -- same split SIMKL's own Kodi integration uses -- reusing whatever URL and API key Chronicle_Scrobbler already has connected rather than asking you to connect a second time. Requires Chronicle_Scrobbler installed and connected; on its own this add-on has nothing to do.</description>
-    <news>v1.0.0 - Initial release.</news>
+    <news>v1.1.0 - Multiple fixes/features per-user request (2026-08-28), following the
+same "SIMKL-style" patterns this addon already claimed to match:
+(1) Real custom star-rating dialog (resources/skins/default/720p/script-chronicle-
+rate.xml + lib/rate_flow.py's new RatingDialog) replacing the plain Dialog().select()
+list -- 10 clickable/hover-previewable stars with a live description, Submit/Cancel.
+Original assets (resources/skins/default/media/*.png), not SIMKL's own.
+(2) Fixed a live-confirmed ambush bug: a rating signal still pending when Kodi was
+closed used to pop its modal dialog the INSTANT Kodi started back up, regardless of
+how much time had passed. service.py now waits 20s before its first poll
+(_STARTUP_GRACE_SECONDS), and discards (doesn't prompt for) any signal older than a
+new configurable rating_max_age_minutes setting (default 30, 0 disables).
+(3) Split the single prompt_after_playback toggle into rating_prompt_movies /
+rating_prompt_episodes, so episode prompts (which fire after every single episode,
+unlike SIMKL's whole-show model) can be turned off independently of movie prompts.
+(4) Fixed context.py sending mediaType='tv_episode' for the manual "Rate on
+Chronicle" context-menu action while the automatic post-playback path always sent
+the correct 'episode' -- Chronicle's TryFindMediaItemAsync falls back to a
+title+year+mediaType match whenever an episode has no matching external ID tagged
+in Kodi's library, so this mismatch could silently fail to resolve exactly the
+episodes the ID-based match couldn't already handle. The "Rate on Chronicle"
+context-menu item itself (kodi.context.item, movie/episode) was already correctly
+wired in addon.xml -- confirmed by reading it, no change needed there.
+No "Unrate" option, unlike SIMKL: Chronicle's own rating endpoint only accepts 1-10
+([Range(1,10)] server-side) -- there's currently no way to clear a rating once set.
+v1.0.0 - Initial release.</news>
   </extension>
 
 </addon>

@@ -58,7 +58,17 @@ def _build_payload():
         return {
             'title':        show_title or _info('Title'),
             'displayTitle': display,
-            'mediaType':    'tv_episode',
+            # 'episode', not 'tv_episode' -- must match Chronicle_Scrobbler's own
+            # MediaInfo.media_type exactly (lib/media_info.py), since Chronicle's
+            # TryFindMediaItemAsync falls back to a title+year+mediaType match
+            # whenever an episode has no matching external ID tagged in Kodi's
+            # library (common -- per-episode UniqueIDs aren't always set). A
+            # mismatched mediaType here made that fallback silently fail to
+            # resolve the item for exactly the episodes the ID-based match
+            # couldn't already handle, while the automatic post-playback path
+            # (which always sends the correct 'episode') worked fine -- the two
+            # rating entry points must send identical values for the same field.
+            'mediaType':    'episode',
             'season':       int(season) if season.isdigit() else None,
             'episode':      int(episode) if episode.isdigit() else None,
             'externalIds':  external_ids,

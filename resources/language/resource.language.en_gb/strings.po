@@ -50,9 +50,45 @@ msgid "Rating"
 msgstr ""
 
 msgctxt "#32010"
-msgid "Prompt for a rating after watching"
+msgid "Prompt for a rating after watching a movie"
 msgstr ""
 
 msgctxt "#32011"
-msgid "Shows a 1-10 rating prompt automatically after you finish watching a movie or episode (crossing Chronicle Scrobbler's own watched threshold). Turn this off to only ever rate manually, via the \"Rate on Chronicle\" context-menu item on a movie or episode."
+msgid "Shows a 1-10 rating prompt automatically after you finish watching a movie (crossing Chronicle Scrobbler's own watched threshold). Turn this off to only ever rate movies manually, via the \"Rate on Chronicle\" context-menu item."
+msgstr ""
+
+msgctxt "#32012"
+msgid "Connected as {0} via Chronicle Scrobbler — nothing to set up here beyond the toggles below."
+msgstr ""
+
+msgctxt "#32013"
+msgid "Prompt for a rating after watching a TV episode"
+msgstr ""
+
+msgctxt "#32014"
+msgid "Shows a 1-10 rating prompt automatically after you finish watching a TV episode (crossing Chronicle Scrobbler's own watched threshold). Turn this off to only ever rate episodes manually, via the \"Rate on Chronicle\" context-menu item -- or if you'd rather not be prompted after every single episode of a show."
+msgstr ""
+
+msgctxt "#32015"
+msgid "Don't prompt for signals older than (minutes)"
+msgstr ""
+
+msgctxt "#32016"
+msgid "If Kodi was closed before this add-on got a chance to show the rating prompt for something you just watched, the prompt is still waiting the next time Kodi starts -- which otherwise pops up the instant you turn Kodi back on, regardless of how much time has passed. Prompts older than this are silently skipped instead of shown late. 0 disables this and always prompts, no matter how old."
+msgstr ""
+
+msgctxt "#32017"
+msgid "Click a star to rate"
+msgstr ""
+
+msgctxt "#32018"
+msgid "Pick a rating first"
+msgstr ""
+
+msgctxt "#32019"
+msgid "{0}/10"
+msgstr ""
+
+msgctxt "#32020"
+msgid "Rated {0}: {1}/10"
 msgstr ""

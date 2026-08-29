@@ -69,6 +69,44 @@ class ChronicleClient:
         base_url, api_key = self._settings()
         return bool(base_url) and bool(api_key)
 
+    def get_current_user(self):
+        """GET /api/v1/users/me -- the identity behind the Scrobbler's API key,
+        via the same reused cross-addon connection everything else in this
+        client uses. Accepts the same X-Api-Key auth as the rating endpoint
+        (Chronicle's default authorization policy takes either a JWT or an
+        API key -- see Chronicle.API's Program.cs).
+
+        Used only for default.py's "Connected via Chronicle Scrobbler" status
+        message -- never anything rating-related. Short 5s timeout, same
+        reasoning as Chronicle_Scraper/Chronicle_Scrobbler's own copy of this
+        method: this can run when the addon's menu opens and must not make
+        that feel stuck.
+
+        Returns {'username', 'displayName', ...} dict, or None on any
+        failure (not configured, network error, revoked key)."""
+        base_url, api_key = self._settings()
+        if not base_url or not api_key:
+            return None
+
+        url = '{0}/api/v1/users/me'.format(base_url)
+        req = urllib.request.Request(
+            url, headers={'Content-Type': 'application/json',
+                           'X-Api-Key':    api_key,
+                           'User-Agent':   _USER_AGENT},
+            method='GET',
+        )
+
+        def _do():
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                body = json.loads(resp.read().decode('utf-8'))
+                return body.get('data')
+
+        try:
+            return _call_with_timeout(_do, 5)
+        except Exception as exc:
+            log.warning('get_current_user() failed: {0}'.format(exc))
+            return None
+
     def submit_rating(self, payload: dict) -> bool:
         """POST /api/v1/scrobble/rating
 

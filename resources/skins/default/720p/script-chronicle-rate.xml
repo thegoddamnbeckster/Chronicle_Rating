@@ -1,0 +1,318 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Chronicle Rating dialog. Base resolution: 720p (1280x720); Kodi auto-scales.
+     Star visual state is managed entirely via Python setVisible() on the gold image
+     controls (IDs 301-310); visible tags on those would fight setVisible(), so
+     they deliberately have none; every other control's visibility is plain XML.
+
+     One star SHAPE (rating-star.png, white/transparent) serves both the grey and
+     gold layers via colordiffuse tinting, the same technique as SIMKL's own rating
+     dialog, but with a single source asset instead of two pre-colored ones. -->
+<window>
+    <defaultcontrol always="true">1</defaultcontrol>
+    <coordinates>
+        <s>1</s>
+        <posx>0</posx>
+        <posy>0</posy>
+    </coordinates>
+
+    <controls>
+        <!-- Full-screen semi-transparent background -->
+        <control type="image">
+            <posx>0</posx>
+            <posy>0</posy>
+            <width>1280</width>
+            <height>720</height>
+            <texture colordiffuse="C0000000">white.png</texture>
+        </control>
+
+        <!-- Dialog box: 800w x 320h, centered horizontally -->
+        <control type="group">
+            <posx>240</posx>
+            <posy>200</posy>
+            <width>800</width>
+            <height>320</height>
+
+            <!-- Dialog background -->
+            <control type="image">
+                <posx>0</posx>
+                <posy>0</posy>
+                <width>800</width>
+                <height>320</height>
+                <texture border="5" colordiffuse="FF1F1F1F">white.png</texture>
+            </control>
+
+            <!-- Title label -->
+            <control type="label" id="100">
+                <posx>20</posx>
+                <posy>20</posy>
+                <width>760</width>
+                <height>40</height>
+                <align>center</align>
+                <aligny>center</aligny>
+                <font>font13_title</font>
+                <textcolor>FFFFFFFF</textcolor>
+            </control>
+
+            <!-- Rating description label -->
+            <control type="label" id="101">
+                <posx>20</posx>
+                <posy>70</posy>
+                <width>760</width>
+                <height>30</height>
+                <align>center</align>
+                <aligny>center</aligny>
+                <font>font12</font>
+                <textcolor>FFC0C0C0</textcolor>
+            </control>
+
+            <!-- ================================================================= -->
+            <!-- FOCUS GLOW - bright yellow blurred star, centered behind each star -->
+            <!-- (offset -6,-6 vs. the 52x52 star so a soft ring pokes out around   -->
+            <!-- the star's edges). Safe to use <visible> here (unlike gold stars)  -->
+            <!-- since Python never touches these controls' visibility.            -->
+            <!-- ================================================================= -->
+            <control type="image" id="401">
+                <posx>125</posx><posy>109</posy><width>64</width><height>64</height>
+                <texture colordiffuse="FFFFEE00">rating-star-glow.png</texture>
+                <visible>Control.HasFocus(1)</visible>
+            </control>
+            <control type="image" id="402">
+                <posx>179</posx><posy>109</posy><width>64</width><height>64</height>
+                <texture colordiffuse="FFFFEE00">rating-star-glow.png</texture>
+                <visible>Control.HasFocus(2)</visible>
+            </control>
+            <control type="image" id="403">
+                <posx>233</posx><posy>109</posy><width>64</width><height>64</height>
+                <texture colordiffuse="FFFFEE00">rating-star-glow.png</texture>
+                <visible>Control.HasFocus(3)</visible>
+            </control>
+            <control type="image" id="404">
+                <posx>287</posx><posy>109</posy><width>64</width><height>64</height>
+                <texture colordiffuse="FFFFEE00">rating-star-glow.png</texture>
+                <visible>Control.HasFocus(4)</visible>
+            </control>
+            <control type="image" id="405">
+                <posx>341</posx><posy>109</posy><width>64</width><height>64</height>
+                <texture colordiffuse="FFFFEE00">rating-star-glow.png</texture>
+                <visible>Control.HasFocus(5)</visible>
+            </control>
+            <control type="image" id="406">
+                <posx>395</posx><posy>109</posy><width>64</width><height>64</height>
+                <texture colordiffuse="FFFFEE00">rating-star-glow.png</texture>
+                <visible>Control.HasFocus(6)</visible>
+            </control>
+            <control type="image" id="407">
+                <posx>449</posx><posy>109</posy><width>64</width><height>64</height>
+                <texture colordiffuse="FFFFEE00">rating-star-glow.png</texture>
+                <visible>Control.HasFocus(7)</visible>
+            </control>
+            <control type="image" id="408">
+                <posx>503</posx><posy>109</posy><width>64</width><height>64</height>
+                <texture colordiffuse="FFFFEE00">rating-star-glow.png</texture>
+                <visible>Control.HasFocus(8)</visible>
+            </control>
+            <control type="image" id="409">
+                <posx>557</posx><posy>109</posy><width>64</width><height>64</height>
+                <texture colordiffuse="FFFFEE00">rating-star-glow.png</texture>
+                <visible>Control.HasFocus(9)</visible>
+            </control>
+            <control type="image" id="410">
+                <posx>611</posx><posy>109</posy><width>64</width><height>64</height>
+                <texture colordiffuse="FFFFEE00">rating-star-glow.png</texture>
+                <visible>Control.HasFocus(10)</visible>
+            </control>
+
+            <!-- ================================================================= -->
+            <!-- STAR IMAGES - 10 stars x 52px + 2px gap = 538px, centered in 800px -->
+            <!-- Left offset: (800 - 538) / 2 = 131. Each star: 54px pitch.         -->
+            <!-- ================================================================= -->
+
+            <!-- Grey (empty) star images - IDs 201-210 -->
+            <control type="image" id="201">
+                <posx>131</posx><posy>115</posy><width>52</width><height>52</height>
+                <texture colordiffuse="FF808080">rating-star.png</texture>
+            </control>
+            <control type="image" id="202">
+                <posx>185</posx><posy>115</posy><width>52</width><height>52</height>
+                <texture colordiffuse="FF808080">rating-star.png</texture>
+            </control>
+            <control type="image" id="203">
+                <posx>239</posx><posy>115</posy><width>52</width><height>52</height>
+                <texture colordiffuse="FF808080">rating-star.png</texture>
+            </control>
+            <control type="image" id="204">
+                <posx>293</posx><posy>115</posy><width>52</width><height>52</height>
+                <texture colordiffuse="FF808080">rating-star.png</texture>
+            </control>
+            <control type="image" id="205">
+                <posx>347</posx><posy>115</posy><width>52</width><height>52</height>
+                <texture colordiffuse="FF808080">rating-star.png</texture>
+            </control>
+            <control type="image" id="206">
+                <posx>401</posx><posy>115</posy><width>52</width><height>52</height>
+                <texture colordiffuse="FF808080">rating-star.png</texture>
+            </control>
+            <control type="image" id="207">
+                <posx>455</posx><posy>115</posy><width>52</width><height>52</height>
+                <texture colordiffuse="FF808080">rating-star.png</texture>
+            </control>
+            <control type="image" id="208">
+                <posx>509</posx><posy>115</posy><width>52</width><height>52</height>
+                <texture colordiffuse="FF808080">rating-star.png</texture>
+            </control>
+            <control type="image" id="209">
+                <posx>563</posx><posy>115</posy><width>52</width><height>52</height>
+                <texture colordiffuse="FF808080">rating-star.png</texture>
+            </control>
+            <control type="image" id="210">
+                <posx>617</posx><posy>115</posy><width>52</width><height>52</height>
+                <texture colordiffuse="FF808080">rating-star.png</texture>
+            </control>
+
+            <!-- Gold (filled) star images - IDs 301-310. Same positions, layered on
+                 top; Python toggles visibility. NO <visible> tags here on purpose. -->
+            <control type="image" id="301">
+                <posx>131</posx><posy>115</posy><width>52</width><height>52</height>
+                <texture colordiffuse="FFFFD700">rating-star.png</texture>
+            </control>
+            <control type="image" id="302">
+                <posx>185</posx><posy>115</posy><width>52</width><height>52</height>
+                <texture colordiffuse="FFFFD700">rating-star.png</texture>
+            </control>
+            <control type="image" id="303">
+                <posx>239</posx><posy>115</posy><width>52</width><height>52</height>
+                <texture colordiffuse="FFFFD700">rating-star.png</texture>
+            </control>
+            <control type="image" id="304">
+                <posx>293</posx><posy>115</posy><width>52</width><height>52</height>
+                <texture colordiffuse="FFFFD700">rating-star.png</texture>
+            </control>
+            <control type="image" id="305">
+                <posx>347</posx><posy>115</posy><width>52</width><height>52</height>
+                <texture colordiffuse="FFFFD700">rating-star.png</texture>
+            </control>
+            <control type="image" id="306">
+                <posx>401</posx><posy>115</posy><width>52</width><height>52</height>
+                <texture colordiffuse="FFFFD700">rating-star.png</texture>
+            </control>
+            <control type="image" id="307">
+                <posx>455</posx><posy>115</posy><width>52</width><height>52</height>
+                <texture colordiffuse="FFFFD700">rating-star.png</texture>
+            </control>
+            <control type="image" id="308">
+                <posx>509</posx><posy>115</posy><width>52</width><height>52</height>
+                <texture colordiffuse="FFFFD700">rating-star.png</texture>
+            </control>
+            <control type="image" id="309">
+                <posx>563</posx><posy>115</posy><width>52</width><height>52</height>
+                <texture colordiffuse="FFFFD700">rating-star.png</texture>
+            </control>
+            <control type="image" id="310">
+                <posx>617</posx><posy>115</posy><width>52</width><height>52</height>
+                <texture colordiffuse="FFFFD700">rating-star.png</texture>
+            </control>
+
+            <!-- ================================================================= -->
+            <!-- BUTTON OVERLAYS for click/focus detection                          -->
+            <!-- ================================================================= -->
+            <control type="button" id="1">
+                <posx>131</posx><posy>115</posy><width>54</width><height>52</height>
+                <texturefocus>-</texturefocus>
+                <texturenofocus>-</texturenofocus>
+                <font>-</font>
+                <onleft>1</onleft><onright>2</onright><onup>1</onup><ondown>9000</ondown>
+            </control>
+            <control type="button" id="2">
+                <posx>185</posx><posy>115</posy><width>54</width><height>52</height>
+                <texturefocus>-</texturefocus>
+                <texturenofocus>-</texturenofocus>
+                <font>-</font>
+                <onleft>1</onleft><onright>3</onright><onup>2</onup><ondown>9000</ondown>
+            </control>
+            <control type="button" id="3">
+                <posx>239</posx><posy>115</posy><width>54</width><height>52</height>
+                <texturefocus>-</texturefocus>
+                <texturenofocus>-</texturenofocus>
+                <font>-</font>
+                <onleft>2</onleft><onright>4</onright><onup>3</onup><ondown>9000</ondown>
+            </control>
+            <control type="button" id="4">
+                <posx>293</posx><posy>115</posy><width>54</width><height>52</height>
+                <texturefocus>-</texturefocus>
+                <texturenofocus>-</texturenofocus>
+                <font>-</font>
+                <onleft>3</onleft><onright>5</onright><onup>4</onup><ondown>9000</ondown>
+            </control>
+            <control type="button" id="5">
+                <posx>347</posx><posy>115</posy><width>54</width><height>52</height>
+                <texturefocus>-</texturefocus>
+                <texturenofocus>-</texturenofocus>
+                <font>-</font>
+                <onleft>4</onleft><onright>6</onright><onup>5</onup><ondown>9000</ondown>
+            </control>
+            <control type="button" id="6">
+                <posx>401</posx><posy>115</posy><width>54</width><height>52</height>
+                <texturefocus>-</texturefocus>
+                <texturenofocus>-</texturenofocus>
+                <font>-</font>
+                <onleft>5</onleft><onright>7</onright><onup>6</onup><ondown>9000</ondown>
+            </control>
+            <control type="button" id="7">
+                <posx>455</posx><posy>115</posy><width>54</width><height>52</height>
+                <texturefocus>-</texturefocus>
+                <texturenofocus>-</texturenofocus>
+                <font>-</font>
+                <onleft>6</onleft><onright>8</onright><onup>7</onup><ondown>9000</ondown>
+            </control>
+            <control type="button" id="8">
+                <posx>509</posx><posy>115</posy><width>54</width><height>52</height>
+                <texturefocus>-</texturefocus>
+                <texturenofocus>-</texturenofocus>
+                <font>-</font>
+                <onleft>7</onleft><onright>9</onright><onup>8</onup><ondown>9000</ondown>
+            </control>
+            <control type="button" id="9">
+                <posx>563</posx><posy>115</posy><width>54</width><height>52</height>
+                <texturefocus>-</texturefocus>
+                <texturenofocus>-</texturenofocus>
+                <font>-</font>
+                <onleft>8</onleft><onright>10</onright><onup>9</onup><ondown>9000</ondown>
+            </control>
+            <control type="button" id="10">
+                <posx>617</posx><posy>115</posy><width>54</width><height>52</height>
+                <texturefocus>-</texturefocus>
+                <texturenofocus>-</texturenofocus>
+                <font>-</font>
+                <onleft>9</onleft><onright>9010</onright><onup>10</onup><ondown>9000</ondown>
+            </control>
+
+            <!-- Cancel button -->
+            <control type="button" id="9000">
+                <posx>150</posx><posy>240</posy><width>200</width><height>50</height>
+                <label>Cancel</label>
+                <font>font12</font>
+                <textcolor>FFFFFFFF</textcolor>
+                <focusedcolor>FFFFFFFF</focusedcolor>
+                <align>center</align>
+                <aligny>center</aligny>
+                <texturefocus colordiffuse="FF0E4B75" border="5">white.png</texturefocus>
+                <texturenofocus colordiffuse="FF2A2A2A" border="5">white.png</texturenofocus>
+                <onleft>9010</onleft><onright>9010</onright><onup>5</onup><ondown>9000</ondown>
+            </control>
+
+            <!-- Submit button -->
+            <control type="button" id="9010">
+                <posx>450</posx><posy>240</posy><width>200</width><height>50</height>
+                <label>Rate</label>
+                <font>font12</font>
+                <textcolor>FFFFFFFF</textcolor>
+                <focusedcolor>FFFFFFFF</focusedcolor>
+                <align>center</align>
+                <aligny>center</aligny>
+                <texturefocus colordiffuse="FF0E4B75" border="5">white.png</texturefocus>
+                <texturenofocus colordiffuse="FF2A2A2A" border="5">white.png</texturenofocus>
+                <onleft>9000</onleft><onright>9000</onright><onup>6</onup><ondown>9010</ondown>
+            </control>
+        </control>
+    </controls>
+</window>

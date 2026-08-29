@@ -20,11 +20,23 @@ log   = Logger('default')
 
 
 def show_menu():
+    """Per-user request (2026-08-28): say WHO this addon is connected as
+    (via the Scrobbler's reused connection), not just that it's connected --
+    shown BEFORE anything else, same as the Scraper/Scrobbler addons' own
+    menu headings now do. Falls back to the generic "Connected via Chronicle
+    Scrobbler" message (32008) when the identity lookup fails (network
+    error, revoked key) -- the Scrobbler's own connection state is what
+    actually matters here, and this addon has no Connect flow of its own to
+    fall back to regardless.
+    """
     client = ChronicleClient()
     if client.is_configured():
+        user = client.get_current_user()
+        name = user.get('displayName') or user.get('username') if user else None
         xbmcgui.Dialog().ok(
             ADDON.getLocalizedString(32000),   # "Chronicle Rating"
-            ADDON.getLocalizedString(32008),   # "Connected via Chronicle Scrobbler..."
+            ADDON.getLocalizedString(32012).format(name) if name
+            else ADDON.getLocalizedString(32008),   # "Connected via Chronicle Scrobbler..."
         )
         ADDON.openSettings()
     else:
