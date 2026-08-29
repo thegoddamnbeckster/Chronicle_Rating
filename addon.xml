@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addon id="script.chronicle.rating"
        name="Chronicle Rating"
-       version="1.2.0"
+       version="1.2.1"
        provider-name="Michael Beck">
 
   <requires>
@@ -43,7 +43,9 @@
     </assets>
     <summary lang="en_GB">Chronicle Rating</summary>
     <description lang="en_GB">Adds a SIMKL-style "rate what you just watched" prompt to Chronicle, since the scrobble API alone had no way to carry a rating. Automatically prompts for a 1-10 rating (or skip) right after Chronicle_Scrobbler reports a movie or episode crossed its watched threshold, and adds a "Rate on Chronicle" context-menu item on any movie or episode for rating manually, any time. Deliberately a separate add-on from Chronicle_Scrobbler -- same split SIMKL's own Kodi integration uses -- reusing whatever URL and API key Chronicle_Scrobbler already has connected rather than asking you to connect a second time. Requires Chronicle_Scrobbler installed and connected; on its own this add-on has nothing to do.</description>
-    <news>v1.2.0 - Two fixes per-user correction (2026-08-28):
+    <news>v1.2.1 - Fixes invalid XML in this file's own comment (a "--" instead of an em
+dash, caught by a repo-wide sweep). No functional change.
+v1.2.0 - Two fixes per-user correction (2026-08-28):
 (1) "Rate on Chronicle" context-menu item split into a separate addon,
 context.chronicle.rate (see its own changelog) -- confirmed live that
 declaring kodi.context.item here, alongside this addon's xbmc.service and
