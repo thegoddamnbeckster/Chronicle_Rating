@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addon id="script.chronicle.rating"
        name="Chronicle Rating"
-       version="1.1.0"
+       version="1.2.0"
        provider-name="Michael Beck">
 
   <requires>
@@ -25,15 +25,14 @@
        and opens Settings for the one real toggle (automatic prompt on/off). -->
   <extension point="xbmc.python.script" library="default.py"/>
 
-  <!-- Manual rating: "Rate on Chronicle" on a movie or episode's context menu in
-       the video library, for rating something outside the automatic post-playback
-       flow (or re-rating something already rated). Deliberately a separate script
-       (context.py) from default.py — see that file's own docstring for why. -->
-  <extension point="kodi.context.item" library="context.py">
-    <menu>kodi.core.main</menu>
-    <label>32006</label>
-    <visible>String.IsEqual(ListItem.DBTYPE,movie) | String.IsEqual(ListItem.DBTYPE,episode)</visible>
-  </extension>
+  <!-- Manual rating: default.py now handles action=rate (media_type, dbid params),
+       invoked via RunScript from the separate context.chronicle.rate addon. NOT a
+       kodi.context.item extension declared here -- confirmed live (2026-08-28) that
+       bundling one alongside this addon's xbmc.service + xbmc.python.script
+       extensions never actually shows the context-menu item, the same problem
+       Chronicle_Scraper hit at v3.0.0 with its own multiple extension points. See
+       context.chronicle.rate's addon.xml for the working split (mirrors SIMKL's
+       context.simkl.rate -> script.simkl.scrobbler architecture). -->
 
   <extension point="xbmc.addon.metadata">
     <platform>all</platform>
@@ -44,7 +43,25 @@
     </assets>
     <summary lang="en_GB">Chronicle Rating</summary>
     <description lang="en_GB">Adds a SIMKL-style "rate what you just watched" prompt to Chronicle, since the scrobble API alone had no way to carry a rating. Automatically prompts for a 1-10 rating (or skip) right after Chronicle_Scrobbler reports a movie or episode crossed its watched threshold, and adds a "Rate on Chronicle" context-menu item on any movie or episode for rating manually, any time. Deliberately a separate add-on from Chronicle_Scrobbler -- same split SIMKL's own Kodi integration uses -- reusing whatever URL and API key Chronicle_Scrobbler already has connected rather than asking you to connect a second time. Requires Chronicle_Scrobbler installed and connected; on its own this add-on has nothing to do.</description>
-    <news>v1.1.0 - Multiple fixes/features per-user request (2026-08-28), following the
+    <news>v1.2.0 - Two fixes per-user correction (2026-08-28):
+(1) "Rate on Chronicle" context-menu item split into a separate addon,
+context.chronicle.rate (see its own changelog) -- confirmed live that
+declaring kodi.context.item here, alongside this addon's xbmc.service and
+xbmc.python.script extensions, never actually shows the menu item. Same
+extension-point-bundling problem Chronicle_Scraper hit at v3.0.0. context.py
+is removed; default.py now handles action=rate (media_type, dbid params)
+via fresh DBID-based VideoLibrary JSON-RPC lookups (_get_kodi_item_payload,
+mirroring script.simkl.scrobbler's own _get_kodi_item_info) instead of
+context.py's old ListItem.* infolabel reads, which weren't reliably
+populated for episodes in every view.
+(2) service.py's ambush-on-startup fix corrected per-user (2026-08-28): "no
+queued prompts. Kodi gets shut off and then turned back on, you get a fresh
+instance for ratings" -- replaced the previous 20s-startup-grace +
+30-minute-age-cutoff with an unconditional flush of every signal file
+already present when the service starts. rating_max_age_minutes /
+_is_stale() remain as a separate, secondary safeguard for a signal that
+arrives mid-session but sits queued behind an already-open dialog.
+v1.1.0 - Multiple fixes/features per-user request (2026-08-28), following the
 same "SIMKL-style" patterns this addon already claimed to match:
 (1) Real custom star-rating dialog (resources/skins/default/720p/script-chronicle-
 rate.xml + lib/rate_flow.py's new RatingDialog) replacing the plain Dialog().select()
