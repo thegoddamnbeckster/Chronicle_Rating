@@ -15,6 +15,9 @@ option: unlike SIMKL, Chronicle's own rating endpoint only accepts 1-10
 once set, so this dialog doesn't offer to.
 """
 
+import json
+
+import xbmc
 import xbmcaddon
 import xbmcgui
 
@@ -117,6 +120,53 @@ class RatingDialog(xbmcgui.WindowXMLDialog):
             log.error('RatingDialog._highlight_stars() error: {0}'.format(exc))
 
 
+_SET_DETAILS_BY_MEDIA_TYPE = {
+    'movie':   ('VideoLibrary.SetMovieDetails',   'movieid'),
+    'episode': ('VideoLibrary.SetEpisodeDetails', 'episodeid'),
+}
+
+
+def _push_rating_to_local_kodi(payload: dict, rating: int) -> None:
+    """Per-user request (2026-08-30): "when a rating is completed at any point,
+    the media item that was ranked needs to be saved to the Kodi my rating."
+    Chronicle is already the source of truth once submit_rating() above
+    succeeds -- this just keeps THIS device's own local Kodi library's
+    "My Rating" field from silently disagreeing with it until the next time
+    someone runs Chronicle_Scrobbler's separate bulk "Sync Watch History &
+    Ratings Now" action. Best-effort: a failure here is logged, never
+    surfaced to the user or treated as the rating itself having failed --
+    Chronicle already has it either way.
+
+    dbId is -1 (or absent, for a caller predating this field) when Kodi has
+    no local library entry for this item at all -- nothing to push to.
+    """
+    db_id = payload.get('dbId')
+    media_type = payload.get('mediaType')
+    method_and_key = _SET_DETAILS_BY_MEDIA_TYPE.get(media_type)
+    if not method_and_key or not isinstance(db_id, int) or db_id < 0:
+        return
+
+    method, id_key = method_and_key
+    request = json.dumps({
+        'jsonrpc': '2.0', 'id': 1,
+        'method': method,
+        'params': {id_key: db_id, 'userrating': rating},
+    })
+    try:
+        response = json.loads(xbmc.executeJSONRPC(request))
+    except Exception as exc:
+        log.warning('Could not push rating to local Kodi library ({0} {1}): {2}'.format(
+            id_key, db_id, exc))
+        return
+
+    if 'error' in response:
+        log.warning('{0} rejected pushing userrating={1} for {2}={3}: {4}'.format(
+            method, rating, id_key, db_id, response['error']))
+    else:
+        log.info('Pushed userrating={0} to local Kodi library ({1}={2})'.format(
+            rating, id_key, db_id))
+
+
 def prompt_and_submit(payload: dict) -> bool:
     """payload carries whatever RateRequestDto needs minus 'rating' (mediaItemId,
     title, year, mediaType, externalIds) plus a 'displayTitle' used only for the
@@ -150,7 +200,10 @@ def prompt_and_submit(payload: dict) -> bool:
         return False
 
     rating = dialog.selected_rating
-    submit_payload = {k: v for k, v in payload.items() if k not in ('displayTitle', 'writtenAt')}
+    # dbId/displayTitle/writtenAt are client-side-only fields Chronicle's RateRequestDto
+    # has no corresponding property for -- dbId is read straight off the original
+    # payload by _push_rating_to_local_kodi below, never sent to Chronicle itself.
+    submit_payload = {k: v for k, v in payload.items() if k not in ('displayTitle', 'writtenAt', 'dbId')}
     submit_payload['rating'] = rating
 
     ok = client.submit_rating(submit_payload)
@@ -161,6 +214,7 @@ def prompt_and_submit(payload: dict) -> bool:
             xbmcgui.NOTIFICATION_INFO,
             3000,
         )
+        _push_rating_to_local_kodi(payload, rating)
     else:
         xbmcgui.Dialog().notification(
             ADDON.getLocalizedString(32000),

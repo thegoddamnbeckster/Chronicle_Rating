@@ -94,6 +94,9 @@ def _get_kodi_item_payload(media_type, dbid):
             'mediaType':    'movie',
             'externalIds':  external_ids,
             'year':         details.get('year'),
+            # See rate_flow.py's own doc: lets a successful submission also push
+            # the rating straight back into this device's own Kodi library.
+            'dbId':         dbid,
         }
 
     if media_type == 'episode':
@@ -159,6 +162,9 @@ def _get_kodi_item_payload(media_type, dbid):
             'season':       season,
             'episode':      episode,
             'externalIds':  external_ids,
+            # See rate_flow.py's own doc: lets a successful submission also push
+            # the rating straight back into this device's own Kodi library.
+            'dbId':         dbid,
         }
 
     log.warning("Unhandled media_type '{0}'".format(media_type))

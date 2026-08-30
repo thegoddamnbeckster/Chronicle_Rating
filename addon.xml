@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addon id="script.chronicle.rating"
        name="Chronicle Rating"
-       version="1.2.1"
+       version="1.3.0"
        provider-name="Michael Beck">
 
   <requires>
@@ -43,7 +43,18 @@
     </assets>
     <summary lang="en_GB">Chronicle Rating</summary>
     <description lang="en_GB">Adds a SIMKL-style "rate what you just watched" prompt to Chronicle, since the scrobble API alone had no way to carry a rating. Automatically prompts for a 1-10 rating (or skip) right after Chronicle_Scrobbler reports a movie or episode crossed its watched threshold, and adds a "Rate on Chronicle" context-menu item on any movie or episode for rating manually, any time. Deliberately a separate add-on from Chronicle_Scrobbler -- same split SIMKL's own Kodi integration uses -- reusing whatever URL and API key Chronicle_Scrobbler already has connected rather than asking you to connect a second time. Requires Chronicle_Scrobbler installed and connected; on its own this add-on has nothing to do.</description>
-    <news>v1.2.1 - Fixes invalid XML in this file's own comment (a "--" instead of an em
+    <news>v1.3.0 - Per-user request (2026-08-30): "when a rating is completed at any
+point, the media item that was ranked needs to be saved to the Kodi my rating." A
+successful rating submission (either the automatic post-playback prompt or the manual
+"Rate on Chronicle" context-menu action) now also pushes that same rating straight into
+this device's own local Kodi library (VideoLibrary.Set{Movie,Episode}Details
+userrating), immediately -- not just Chronicle. Requires Chronicle_Scrobbler v2.4.8+ for
+the automatic-prompt path (needs the item's Kodi library id, newly added to the signal
+file); the manual context-menu path already had it and works with any version. Silent
+best-effort: if Kodi has no local library entry for the item, or the push itself fails,
+nothing is shown to the user and the rating -- already saved to Chronicle -- is not
+affected either way.
+v1.2.1 - Fixes invalid XML in this file's own comment (a "--" instead of an em
 dash, caught by a repo-wide sweep). No functional change.
 v1.2.0 - Two fixes per-user correction (2026-08-28):
 (1) "Rate on Chronicle" context-menu item split into a separate addon,
