@@ -18,7 +18,7 @@ msgid "Chronicle Rating"
 msgstr ""
 
 msgctxt "#32001"
-msgid "Rate {0}"
+msgid "Rate {0} on Chronicle"
 msgstr ""
 
 msgctxt "#32002"
@@ -91,4 +91,8 @@ msgstr ""
 
 msgctxt "#32020"
 msgid "Rated {0}: {1}/10"
+msgstr ""
+
+msgctxt "#32021"
+msgid "Currently rated {0}/10 — click a star to change"
 msgstr ""

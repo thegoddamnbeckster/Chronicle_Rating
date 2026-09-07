@@ -38,7 +38,12 @@ class RatingDialog(xbmcgui.WindowXMLDialog):
     def __init__(self, *args, **kwargs):
         super(RatingDialog, self).__init__()
         self.display_title  = kwargs.get('display_title', '')
-        self.selected_rating = None
+        # Per-user request (2026-09-04): "the rating tool needs to have the current rating
+        # set when it loads. Just like the simkl rating tool." Pre-selecting it (not just
+        # displaying it) means an unchanged Submit re-sends the same value rather than
+        # requiring the user to re-pick a rating they'd already given.
+        initial_rating = kwargs.get('current_rating')
+        self.selected_rating = initial_rating if isinstance(initial_rating, int) else None
         self._focused_star   = None  # last star hovered via D-pad/mouse, not yet clicked
         self.submitted        = False
 
@@ -47,8 +52,13 @@ class RatingDialog(xbmcgui.WindowXMLDialog):
             for i in range(1, 11):
                 self.getControl(300 + i).setVisible(False)
             self.getControl(100).setLabel(
-                ADDON.getLocalizedString(32001).format(self.display_title))  # "Rate {0}"
-            self.getControl(101).setLabel(ADDON.getLocalizedString(32017))   # "Click a star to rate"
+                ADDON.getLocalizedString(32001).format(self.display_title))  # "Rate {0} on Chronicle"
+            if self.selected_rating is not None:
+                self._highlight_stars(self.selected_rating)
+                self.getControl(101).setLabel(
+                    ADDON.getLocalizedString(32021).format(self.selected_rating))  # "Currently rated {0}/10..."
+            else:
+                self.getControl(101).setLabel(ADDON.getLocalizedString(32017))   # "Click a star to rate"
         except Exception as exc:
             log.error('RatingDialog.onInit() error: {0}'.format(exc))
 
@@ -189,9 +199,16 @@ def prompt_and_submit(payload: dict) -> bool:
 
     display_title = payload.get('displayTitle') or payload.get('title') or ''
 
+    # Same identifying subset sent to submit_rating below (dbId/displayTitle/writtenAt are
+    # client-side-only fields the server doesn't know about). Best-effort: a lookup failure
+    # (server unreachable, item not yet resolvable) just means the dialog opens with no
+    # stars pre-filled, same as before this feature existed -- never blocks rating.
+    lookup_payload = {k: v for k, v in payload.items() if k not in ('displayTitle', 'writtenAt', 'dbId')}
+    current_rating = client.get_current_rating(lookup_payload)
+
     dialog = RatingDialog(
         'script-chronicle-rate.xml', ADDON.getAddonInfo('path'), 'default', '720p',
-        display_title=display_title,
+        display_title=display_title, current_rating=current_rating,
     )
     dialog.doModal()
 

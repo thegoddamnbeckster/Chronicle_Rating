@@ -57,6 +57,17 @@ log   = Logger('service')
 _SIGNAL_DIR             = 'special://temp/chronicle_scrobbler/'
 _POLL_INTERVAL_SECONDS  = 5
 
+# Per-user request (2026-09-04): "the rating addon pops up immediately after a video is
+# finished playing. This is too fast... delay until after the video has finished
+# scrobbling and then 3 seconds have elapsed... work exactly the same as the simkl rating
+# tool." The scrobble itself is already complete by the time a signal file exists --
+# Chronicle_Scrobbler's onPlayBackEnded sends its final scrobble synchronously BEFORE
+# writing the signal, see monitor.py's _write_rating_signal -- so the only gap to close is
+# a guaranteed minimum pause before the modal appears, rather than however much of this
+# service's own _POLL_INTERVAL_SECONDS happened to be left (0-5s, no guaranteed minimum)
+# when the signal landed.
+_MIN_PROMPT_DELAY_SECONDS = 3
+
 # Setting id (per media type) that gates whether _consume() prompts at all --
 # keyed by the exact 'mediaType' string Chronicle_Scrobbler's MediaInfo.media_type
 # writes into the signal payload (lib/media_info.py: 'movie' or 'episode').
@@ -109,7 +120,7 @@ def _flush_stale_startup_signals() -> None:
              'service instance started -- fresh session, no queued prompts'.format(len(filenames)))
 
 
-def _consume(filename: str) -> None:
+def _consume(filename: str, monitor: xbmc.Monitor) -> None:
     path = _SIGNAL_DIR + filename
     try:
         f = xbmcvfs.File(path, 'r')
@@ -141,6 +152,17 @@ def _consume(filename: str) -> None:
                  'signal for {1!r}'.format(media_type, payload.get('displayTitle')))
         return
 
+    # Guaranteed minimum pause before the modal appears -- see _MIN_PROMPT_DELAY_SECONDS'
+    # own doc. writtenAt missing/malformed (same fallback _is_stale uses) means don't wait,
+    # rather than risk waiting on a bad value -- fails toward the old immediate-prompt
+    # behaviour, not toward a stuck delay.
+    written_at = payload.get('writtenAt')
+    if isinstance(written_at, (int, float)):
+        elapsed_seconds = (time.time() * 1000 - written_at) / 1000.0
+        remaining = _MIN_PROMPT_DELAY_SECONDS - elapsed_seconds
+        if remaining > 0 and monitor.waitForAbort(remaining):
+            return  # Kodi is shutting down -- don't pop a dialog into a closing app
+
     rate_flow.prompt_and_submit(payload)
 
 
@@ -157,7 +179,7 @@ def run() -> None:
             for filename in _pending_signal_files():
                 if monitor.abortRequested():
                     break
-                _consume(filename)
+                _consume(filename, monitor)
         except Exception as exc:
             log.error('service: poll error: {0}'.format(exc))
 

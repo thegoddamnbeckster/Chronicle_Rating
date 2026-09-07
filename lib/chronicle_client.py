@@ -107,6 +107,46 @@ class ChronicleClient:
             log.warning('get_current_user() failed: {0}'.format(exc))
             return None
 
+    def get_current_rating(self, payload: dict):
+        """POST /api/v1/scrobble/rating/lookup -- read-only counterpart to submit_rating,
+        used to pre-fill the star dialog with whatever rating is already on file (per-user
+        request, 2026-09-04: "just like the simkl rating tool"). payload is the same
+        identifying subset submit_rating takes, minus 'rating' itself.
+
+        Returns the current 1-10 rating (int), or None for "not configured", "item
+        couldn't be resolved", "never rated", or any network/parse failure -- callers
+        can't tell those apart and don't need to: None just means the dialog opens with
+        no stars pre-selected, same as before this method existed. Never raises.
+        """
+        base_url, api_key = self._settings()
+        if not base_url or not api_key:
+            return None
+
+        url = '{0}/api/v1/scrobble/rating/lookup'.format(base_url)
+        data = json.dumps(payload).encode('utf-8')
+        req = urllib.request.Request(
+            url, data=data,
+            headers={'Content-Type': 'application/json',
+                     'X-Api-Key':    api_key,
+                     'User-Agent':   _USER_AGENT},
+            method='POST',
+        )
+
+        def _do():
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                body = json.loads(resp.read().decode('utf-8'))
+                return body.get('data')
+
+        try:
+            data = _call_with_timeout(_do, 5)
+            if not data:
+                return None
+            rating = data.get('rating')
+            return rating if isinstance(rating, int) else None
+        except Exception as exc:
+            log.warning('get_current_rating() failed: {0}'.format(exc))
+            return None
+
     def submit_rating(self, payload: dict) -> bool:
         """POST /api/v1/scrobble/rating
 
