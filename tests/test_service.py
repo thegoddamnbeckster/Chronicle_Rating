@@ -117,3 +117,55 @@ class TestService(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestRunLoop(unittest.TestCase):
+    def setUp(self):
+        stubs.reset_vfs()
+        stubs._FAKE_DIRS.add(_DIR)
+        self.addon = mock.MagicMock()
+        self.addon.getSettingInt.return_value = 0
+        self.addon.getSettingBool.return_value = True
+        for obj, name, new in ((service, 'ADDON', self.addon), (service.rate_flow, 'prompt_and_submit', mock.Mock())):
+            p = mock.patch.object(obj, name, new)
+            p.start()
+            self.addCleanup(p.stop)
+        self.prompt = service.rate_flow.prompt_and_submit
+
+    def _run(self, polls):
+        remaining = [polls]
+
+        class Monitor:
+            def abortRequested(self_):
+                return False
+
+            def waitForAbort(self_, seconds):
+                remaining[0] -= 1
+                return remaining[0] <= 0
+        with mock.patch.object(service.xbmc, 'Monitor', Monitor):
+            service.run()
+
+    def test_signals_left_over_from_before_the_service_started_are_discarded_not_prompted(self):
+        _put('rating_1.json', {'mediaType': 'movie', 'title': 'Old'})
+        self._run(polls=1)
+        self.prompt.assert_not_called()
+        self.assertEqual(service._pending_signal_files(), [])
+
+    def test_a_signal_arriving_during_the_run_is_prompted(self):
+        class Arrive(service.xbmc.Monitor):
+            pass
+        calls = {'n': 0}
+        original = service._pending_signal_files
+
+        def pending():
+            calls['n'] += 1
+            if calls['n'] == 2:       # first call is the startup flush; the loop's first poll finds a new signal
+                _put('rating_2.json', {'mediaType': 'movie', 'title': 'New'})
+            return original()
+        with mock.patch.object(service, '_pending_signal_files', side_effect=pending):
+            self._run(polls=1)
+        self.prompt.assert_called_once()
+
+    def test_a_poll_error_does_not_end_the_service(self):
+        with mock.patch.object(service, '_pending_signal_files', side_effect=[[], RuntimeError('vfs down'), []]):
+            self._run(polls=2)

@@ -4,3 +4,4 @@ __pycache__/
 .vs/
 *.log
 build_temp/
+.coverage
