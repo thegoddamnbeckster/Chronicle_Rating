@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addon id="script.chronicle.rating"
        name="Chronicle Rating"
-       version="1.4.0"
+       version="1.4.1"
        provider-name="Michael Beck">
 
   <requires>
@@ -43,7 +43,9 @@
     </assets>
     <summary lang="en_GB">Chronicle Rating</summary>
     <description lang="en_GB">Adds a SIMKL-style "rate what you just watched" prompt to Chronicle, since the scrobble API alone had no way to carry a rating. Automatically prompts for a 1-10 rating (or skip) right after Chronicle_Scrobbler reports a movie or episode crossed its watched threshold, and adds a "Rate on Chronicle" context-menu item on any movie or episode for rating manually, any time. Deliberately a separate add-on from Chronicle_Scrobbler -- same split SIMKL's own Kodi integration uses -- reusing whatever URL and API key Chronicle_Scrobbler already has connected rather than asking you to connect a second time. Requires Chronicle_Scrobbler installed and connected; on its own this add-on has nothing to do.</description>
-    <news>v1.4.0 - Three per-user fixes (2026-09-04). (1) The automatic post-playback
+    <news>v1.4.1 - FIX: opening this add-on or rating something on a device where Chronicle Scrobbler is not installed no longer crashes; it explains that the Scrobbler is needed. Requests now use the shared Chronicle HTTP code (same timeout protection, address checks and log tag as the other Chronicle add-ons).
+
+v1.4.0 - Three per-user fixes (2026-09-04). (1) The automatic post-playback
 prompt now waits at least 3 seconds after the video actually stops before showing the
 star dialog -- previously it could appear as fast as the very next 5-second poll cycle,
 which felt like it interrupted the moment the video ended rather than following it. (2)

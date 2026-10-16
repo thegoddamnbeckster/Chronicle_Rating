@@ -12,43 +12,18 @@ scraper, which very much can run standalone.
 """
 
 import json
-import threading
 import urllib.request
 import urllib.error
 
 import xbmcaddon
 
+from lib.http_core import api_headers, call_with_timeout, normalize_base_url, user_agent
 from lib.logger import Logger
 
 log = Logger('client')
 
-_USER_AGENT = 'Kodi/Chronicle-Rating/1.0'
+_USER_AGENT = user_agent('script.chronicle.rating')
 _SCROBBLER_ADDON_ID = 'service.chronicle.scrobbler'
-
-# Same DNS-hang backstop as Chronicle_Scraper's client -- urlopen(timeout=N) only
-# bounds the socket once it exists; the DNS lookup before that isn't covered by any
-# timeout on any platform.
-_WATCHDOG_GRACE_SECONDS = 5
-
-
-def _call_with_timeout(fn, timeout):
-    result = {}
-
-    def _target():
-        try:
-            result['value'] = fn()
-        except BaseException as exc:
-            result['error'] = exc
-
-    t = threading.Thread(target=_target, daemon=True)
-    t.start()
-    t.join(timeout + _WATCHDOG_GRACE_SECONDS)
-    if t.is_alive():
-        raise TimeoutError('no response within {0}s (DNS/network hang)'.format(
-            timeout + _WATCHDOG_GRACE_SECONDS))
-    if 'error' in result:
-        raise result['error']
-    return result.get('value')
 
 
 class ChronicleClient:
@@ -59,15 +34,24 @@ class ChronicleClient:
 
     @staticmethod
     def _settings():
-        scrobbler = xbmcaddon.Addon(_SCROBBLER_ADDON_ID)
-        return (
-            scrobbler.getSetting('chronicle_url').rstrip('/'),
-            scrobbler.getSetting('api_key'),
-        )
+        """The Scrobbler's (url, api key), or ('', '') when the Scrobbler is not installed -- xbmcaddon.Addon(id) raises
+        RuntimeError for an unknown id, which used to crash the rating prompt and the menu on a device without it."""
+        try:
+            scrobbler = xbmcaddon.Addon(_SCROBBLER_ADDON_ID)
+        except RuntimeError:
+            return '', ''
+        return normalize_base_url(scrobbler.getSetting('chronicle_url')), scrobbler.getSetting('api_key')
 
     def is_configured(self) -> bool:
         base_url, api_key = self._settings()
         return bool(base_url) and bool(api_key)
+
+    def _request(self, path, payload=None):
+        base_url, api_key = self._settings()
+        body = json.dumps(payload).encode('utf-8') if payload is not None else None
+        return urllib.request.Request(
+            base_url + path, data=body, headers=api_headers(api_key, _USER_AGENT),
+            method='POST' if payload is not None else 'GET')
 
     def get_current_user(self):
         """GET /api/v1/users/me -- the identity behind the Scrobbler's API key,
@@ -84,25 +68,16 @@ class ChronicleClient:
 
         Returns {'username', 'displayName', ...} dict, or None on any
         failure (not configured, network error, revoked key)."""
-        base_url, api_key = self._settings()
-        if not base_url or not api_key:
+        if not self.is_configured():
             return None
-
-        url = '{0}/api/v1/users/me'.format(base_url)
-        req = urllib.request.Request(
-            url, headers={'Content-Type': 'application/json',
-                           'X-Api-Key':    api_key,
-                           'User-Agent':   _USER_AGENT},
-            method='GET',
-        )
+        req = self._request('/api/v1/users/me')
 
         def _do():
             with urllib.request.urlopen(req, timeout=5) as resp:
-                body = json.loads(resp.read().decode('utf-8'))
-                return body.get('data')
+                return json.loads(resp.read().decode('utf-8')).get('data')
 
         try:
-            return _call_with_timeout(_do, 5)
+            return call_with_timeout(_do, 5)
         except Exception as exc:
             log.warning('get_current_user() failed: {0}'.format(exc))
             return None
@@ -118,31 +93,20 @@ class ChronicleClient:
         can't tell those apart and don't need to: None just means the dialog opens with
         no stars pre-selected, same as before this method existed. Never raises.
         """
-        base_url, api_key = self._settings()
-        if not base_url or not api_key:
+        if not self.is_configured():
             return None
-
-        url = '{0}/api/v1/scrobble/rating/lookup'.format(base_url)
-        data = json.dumps(payload).encode('utf-8')
-        req = urllib.request.Request(
-            url, data=data,
-            headers={'Content-Type': 'application/json',
-                     'X-Api-Key':    api_key,
-                     'User-Agent':   _USER_AGENT},
-            method='POST',
-        )
+        req = self._request('/api/v1/scrobble/rating/lookup', payload)
 
         def _do():
             with urllib.request.urlopen(req, timeout=5) as resp:
-                body = json.loads(resp.read().decode('utf-8'))
-                return body.get('data')
+                return json.loads(resp.read().decode('utf-8')).get('data')
 
         try:
-            data = _call_with_timeout(_do, 5)
+            data = call_with_timeout(_do, 5)
             if not data:
                 return None
             rating = data.get('rating')
-            return rating if isinstance(rating, int) else None
+            return rating if isinstance(rating, int) and not isinstance(rating, bool) else None
         except Exception as exc:
             log.warning('get_current_rating() failed: {0}'.format(exc))
             return None
@@ -163,27 +127,17 @@ class ChronicleClient:
         failed rating submission has no useful recovery the user can act on beyond
         "try rating it again later."
         """
-        base_url, api_key = self._settings()
-        if not base_url or not api_key:
+        if not self.is_configured():
             log.warning('Chronicle Scrobbler is not connected — rating skipped')
             return False
-
-        url = '{0}/api/v1/scrobble/rating'.format(base_url)
-        data = json.dumps(payload).encode('utf-8')
-        req = urllib.request.Request(
-            url, data=data,
-            headers={'Content-Type': 'application/json',
-                     'X-Api-Key':    api_key,
-                     'User-Agent':   _USER_AGENT},
-            method='POST',
-        )
+        req = self._request('/api/v1/scrobble/rating', payload)
 
         def _do():
             with urllib.request.urlopen(req, timeout=10) as resp:
                 return resp.status
 
         try:
-            status = _call_with_timeout(_do, 10)
+            status = call_with_timeout(_do, 10)
             if status in (200, 201, 204):
                 log.info('Rating submitted: {0!r} -> {1}'.format(payload.get('title'), payload.get('rating')))
                 return True
