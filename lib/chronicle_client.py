@@ -116,7 +116,7 @@ class ChronicleClient:
 
         payload keys match Chronicle.API's RateRequestDto:
             mediaItemId  (int, optional)
-            rating       (int, 1-10, required)
+            rating       (int, 1-10, or 0 to remove the rating; required)
             title        (str, optional -- required when mediaItemId absent)
             year         (int, optional)
             mediaType    (str, optional)

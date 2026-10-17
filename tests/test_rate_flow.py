@@ -160,6 +160,35 @@ class TestPromptAndSubmit(unittest.TestCase):
         self.assertEqual(self.shown['initial'], 6)
         self.assertEqual(self.shown['dialog'].display_title, 'Movie (2020)')
 
+    def test_deselecting_the_current_rating_and_submitting_removes_it(self):
+        self.client.get_current_rating.return_value = 6
+        self._choose(None)   # the stars were cleared and Submit pressed
+        outer = self
+
+        def fake_modal(dialog):
+            outer.shown['dialog'] = dialog
+            dialog.selected_rating = None
+            dialog.onClick(9010)   # Submit with nothing selected, on an item that had a rating
+
+        with mock.patch.object(rate_flow.xbmcgui.WindowXMLDialog, 'doModal', fake_modal),                 mock.patch.object(rate_flow.xbmcgui, 'Dialog'):
+            self.assertTrue(rate_flow.prompt_and_submit(dict(self.PAYLOAD)))
+        sent = self.client.submit_rating.call_args[0][0]
+        self.assertEqual(sent['rating'], 0)
+        self.push.assert_called_once()
+        self.assertEqual(self.push.call_args[0][1], 0)
+
+    def test_submitting_with_no_stars_on_an_unrated_item_still_asks_for_a_rating(self):
+        self.client.get_current_rating.return_value = None
+        outer = self
+
+        def fake_modal(dialog):
+            outer.shown['dialog'] = dialog
+            dialog.onClick(9010)
+
+        with mock.patch.object(rate_flow.xbmcgui.WindowXMLDialog, 'doModal', fake_modal),                 mock.patch.object(rate_flow.xbmcgui, 'Dialog'):
+            self.assertFalse(rate_flow.prompt_and_submit(dict(self.PAYLOAD)))
+        self.client.submit_rating.assert_not_called()
+
     def test_cancel_submits_nothing(self):
         self._choose(None, submit=False)
         self.assertFalse(rate_flow.prompt_and_submit(dict(self.PAYLOAD)))

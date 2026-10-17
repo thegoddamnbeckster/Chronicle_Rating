@@ -96,3 +96,11 @@ msgstr ""
 msgctxt "#32021"
 msgid "Currently rated {0}/10 — click a star to change"
 msgstr ""
+
+msgctxt "#32022"
+msgid "No rating - Submit removes it"
+msgstr ""
+
+msgctxt "#32023"
+msgid "Removed the rating from {0}"
+msgstr ""

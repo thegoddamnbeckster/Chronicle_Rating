@@ -10,9 +10,9 @@ need to follow the same way of doing things as the Simkl stuff") -- a
 horizontal row of 10 stars, hover/D-pad preview, Submit/Cancel -- built from
 this addon's own original assets (resources/skins/default/720p/
 script-chronicle-rate.xml + .../media/*.png), not SIMKL's. No "Unrate"
-option: unlike SIMKL, Chronicle's own rating endpoint only accepts 1-10
-([Range(1,10)] server-side) -- there's currently no way to clear a rating
-once set, so this dialog doesn't offer to.
+option of its own; a rating is taken off the way Kodi does it: click the selected star
+again to deselect it, then Submit. Chronicle's rating endpoint reads a rating of 0 as
+"remove the rating" (v1.5.0; it used to accept only 1-10, so a rating could never be cleared).
 """
 
 import json
@@ -44,6 +44,9 @@ class RatingDialog(xbmcgui.WindowXMLDialog):
         # requiring the user to re-pick a rating they'd already given.
         initial_rating = kwargs.get('current_rating')
         self.selected_rating = initial_rating if isinstance(initial_rating, int) else None
+        # What the item was rated when the dialog opened: deselecting it and pressing Submit removes the rating.
+        self.initial_rating  = self.selected_rating
+        self.removing        = False
         self._focused_star   = None  # last star hovered via D-pad/mouse, not yet clicked
         self.submitted        = False
 
@@ -69,7 +72,8 @@ class RatingDialog(xbmcgui.WindowXMLDialog):
                 self.selected_rating = None
                 self._focused_star = None
                 self._highlight_stars(0)
-                self.getControl(101).setLabel(ADDON.getLocalizedString(32017))
+                self.getControl(101).setLabel(ADDON.getLocalizedString(
+                    32022 if self.initial_rating is not None else 32017))   # "Submit removes the rating" / "Click a star to rate"
             else:
                 self.selected_rating = controlId
                 self._focused_star = None  # explicit click supersedes hover
@@ -84,6 +88,11 @@ class RatingDialog(xbmcgui.WindowXMLDialog):
                 self.selected_rating = self._focused_star
 
             if self.selected_rating is not None:
+                self.submitted = True
+                self.close()
+            elif self.initial_rating is not None:
+                # The item had a rating and the stars were cleared: Submit takes the rating off.
+                self.removing = True
                 self.submitted = True
                 self.close()
             else:
@@ -212,11 +221,12 @@ def prompt_and_submit(payload: dict) -> bool:
     )
     dialog.doModal()
 
-    if not dialog.submitted or dialog.selected_rating is None:
+    removing = dialog.submitted and dialog.removing and dialog.selected_rating is None
+    if not dialog.submitted or (dialog.selected_rating is None and not removing):
         log.info('Rating skipped for {0!r}'.format(display_title))
         return False
 
-    rating = dialog.selected_rating
+    rating = 0 if removing else dialog.selected_rating   # 0 = remove the rating, as Kodi itself says it
     # dbId/displayTitle/writtenAt are client-side-only fields Chronicle's RateRequestDto
     # has no corresponding property for -- dbId is read straight off the original
     # payload by _push_rating_to_local_kodi below, never sent to Chronicle itself.
@@ -227,7 +237,8 @@ def prompt_and_submit(payload: dict) -> bool:
     if ok:
         xbmcgui.Dialog().notification(
             ADDON.getLocalizedString(32000),
-            ADDON.getLocalizedString(32020).format(display_title, rating),  # "Rated {0}: {1}/10"
+            (ADDON.getLocalizedString(32023).format(display_title) if removing           # "Removed the rating from {0}"
+             else ADDON.getLocalizedString(32020).format(display_title, rating)),         # "Rated {0}: {1}/10"
             xbmcgui.NOTIFICATION_INFO,
             3000,
         )
