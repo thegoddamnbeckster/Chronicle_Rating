@@ -17,6 +17,7 @@ import urllib.error
 
 import xbmcaddon
 
+from lib import connection_health
 from lib.http_core import api_headers, call_with_timeout, normalize_base_url, user_agent
 from lib.logger import Logger
 
@@ -43,8 +44,9 @@ class ChronicleClient:
         return normalize_base_url(scrobbler.getSetting('chronicle_url')), scrobbler.getSetting('api_key')
 
     def is_configured(self) -> bool:
+        """True when the scrobbler's connection is usable; otherwise tells the user (a warning) that nothing can be rated."""
         base_url, api_key = self._settings()
-        return bool(base_url) and bool(api_key)
+        return health.not_configured(base_url, api_key)
 
     def _request(self, path, payload=None):
         base_url, api_key = self._settings()
@@ -158,3 +160,8 @@ class ChronicleClient:
         except Exception as exc:
             log.error('Rating submit failed: unexpected error: {0}'.format(exc))
             return False
+
+
+# Watches every request this add-on makes and warns when the scrobbler connection it borrows is missing or rejected. Defined after the
+# class because the address it reports is the scrobbler's, read through the class's own accessor.
+health = connection_health.install(xbmcaddon.Addon(), log, base_url_getter=lambda: ChronicleClient._settings()[0])
