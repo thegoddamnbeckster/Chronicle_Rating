@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addon id="script.chronicle.rating"
        name="Chronicle Rating"
-       version="1.6.0"
+       version="1.6.1"
        provider-name="Michael Beck">
 
   <requires>
@@ -43,7 +43,8 @@
     </assets>
     <summary lang="en_GB">Chronicle Rating</summary>
     <description lang="en_GB">Adds a SIMKL-style "rate what you just watched" prompt to Chronicle, since the scrobble API alone had no way to carry a rating. Automatically prompts for a 1-10 rating (or skip) right after Chronicle_Scrobbler reports a movie or episode crossed its watched threshold, and adds a "Rate on Chronicle" context-menu item on any movie or episode for rating manually, any time. Deliberately a separate add-on from Chronicle_Scrobbler -- same split SIMKL's own Kodi integration uses -- reusing whatever URL and API key Chronicle_Scrobbler already has connected rather than asking you to connect a second time. Requires Chronicle_Scrobbler installed and connected; on its own this add-on has nothing to do.</description>
-    <news>v1.6.0 - NEW: a warning on screen when the Chronicle connection it uses (the scrobbler's) is not really talking to Chronicle. A missing address or API key, a key Chronicle rejects (401/403) and a Chronicle that cannot be reached each raise a Kodi warning that says what to do, instead of the work carrying on as if all was well; the Settings status line now says when the key was rejected.
+    <news>v1.6.1 - IMPROVEMENT: 'Cannot reach Chronicle' is shown once per outage for the whole Kodi, not once per add-on and not again every few hours while it lasts.
+v1.6.0 - NEW: a warning on screen when the Chronicle connection it uses (the scrobbler's) is not really talking to Chronicle. A missing address or API key, a key Chronicle rejects (401/403) and a Chronicle that cannot be reached each raise a Kodi warning that says what to do, instead of the work carrying on as if all was well; the Settings status line now says when the key was rejected.
 
 v1.5.0 - NEW: a rating can be removed. Open the rating dialog for something you have rated, click the selected star again to clear the stars, then press Submit: the rating is taken off in Chronicle and in this Kodi library (it needs Chronicle 0.20.46 or later, which reads a rating of 0 as remove). Before this the dialog could only ever set a rating.
 
